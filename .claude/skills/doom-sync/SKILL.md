@@ -18,8 +18,11 @@ The config is literate (`:config literate`): `config.org` is the only source.
 `init.el`, `config.el` and `packages.el` are tangled from it and gitignored —
 read them for line-level evidence, never edit them. `cli.el` is gitignored too.
 
-State lives in `.claude/skills/doom-sync/tecosaur.md` (create it on the first
-run):
+State lives in two files here, both created on the first run:
+
+- `.claude/skills/doom-sync/doom-audited` — one line, the full hash of the
+  `$DOOM` commit the previous run finished auditing.
+- `.claude/skills/doom-sync/tecosaur.md`:
 
 ```markdown
 rev: <full hash of $T reviewed last>
@@ -35,6 +38,9 @@ rev: <full hash of $T reviewed last>
 - No other `doom` process may be running (`pgrep -af 'bin/doom'`): a concurrent
   `doom sync` wipes `$DOOM/.local` and breaks every check below. Wait or stop.
 - `OLD=$(git -C "$DOOM" rev-parse HEAD)`.
+- `BASE=$(cat .claude/skills/doom-sync/doom-audited 2>/dev/null)`. If the file
+  is missing, or `git -C "$DOOM" merge-base --is-ancestor "$BASE" "$OLD"`
+  fails (unknown commit, rewritten history), say so and use `BASE=$OLD`.
 - Baselines, saved to scratch: `doom doctor` output, and the startup check
   from step 10. Pre-existing warnings are findings, not regressions.
 
@@ -75,7 +81,7 @@ steps 10–11).
 NEW=$(git -C "$DOOM" rev-parse HEAD)
 ```
 
-Nothing to commit: package pins live in `$DOOM`. If `OLD == NEW`, say so and
+Nothing to commit: package pins live in `$DOOM`. If `BASE == NEW`, say so and
 still run the audit.
 
 A sync can rebuild `$DOOM/.local` from scratch, which drops the compiled
@@ -83,15 +89,17 @@ tree-sitter grammars (`libtree-sitter-*`); every `+tree-sitter` language then
 prompts on first open. If `find "$DOOM/.local" -name 'libtree-sitter-*'` is
 empty, report it and ask before installing them — it downloads and compiles.
 
-## 4. Upstream Doom changes (`OLD..NEW`, skip if equal)
+## 4. Upstream Doom changes (`BASE..NEW`, skip if equal)
 
-Doom has no changelog; read the history.
+Doom has no changelog; read the history. Starting from `BASE` rather than
+`OLD` also covers commits pulled in outside this skill since the last run
+(e.g. a manual `doom upgrade`). Never re-analyze commits before `BASE`.
 
-- `git -C "$DOOM" log --oneline OLD..NEW`, then the full message of every
+- `git -C "$DOOM" log --oneline BASE..NEW`, then the full message of every
   `type!:` commit and every commit with `BREAKING CHANGE` in its body.
-- `git -C "$DOOM" diff OLD..NEW -- static/init.example.el` — added, removed
+- `git -C "$DOOM" diff BASE..NEW -- static/init.example.el` — added, removed
   and renamed modules and flags.
-- `git -C "$DOOM" diff OLD..NEW -G 'make-obsolete|define-obsolete' -- lisp modules sources`
+- `git -C "$DOOM" diff BASE..NEW -G 'make-obsolete|define-obsolete' -- lisp modules sources`
   (`--submodule=diff` to see inside `sources/doom+`).
 - Deprecation and "removed flag" lines in the new `doom doctor` output (this
   is how `+roam2 → +roam` surfaced).
@@ -134,7 +142,7 @@ the proposed change, and risk.
   configured in another, keybindings shadowing a module's without evident
   intent, `custom.el` values contradicting `config.org`.
 - **Outdated** — everything step 2 printed; modules, flags, variables,
-  functions or macros removed, renamed or obsoleted in `OLD..NEW`, or flagged by
+  functions or macros removed, renamed or obsoleted in `BASE..NEW`, or flagged by
   the startup check (obsolete
   macro warnings from `config.el` map back to `config.org` through the
   `:comments link` markers); `unpin!`/workarounds whose upstream reason is gone.
@@ -231,11 +239,22 @@ One commit per logical change, directly on `main`, matching `git log` style:
 Tecosaur drift, `feat(config): … from tecosaur` for adoptions; the body says
 what and why. No attribution lines.
 
+Then, once every finding is applied or declined, record the audited Doom
+commit — skip this if the run was aborted, so the next run re-covers the
+range — and commit it alone if it changed:
+
+```sh
+git -C "$DOOM" rev-parse HEAD > .claude/skills/doom-sync/doom-audited
+git add .claude/skills/doom-sync/doom-audited
+git commit -m "chore(claude): record doom review at $(git -C "$DOOM" rev-parse --short HEAD)"
+```
+
 Last, update `tecosaur.md` — `rev:` to `$T` HEAD (even if everything was
 declined) and the new `## Declined` entries — and commit it alone:
 `chore(claude): record tecosaur review at <short-hash>`. If the pull failed,
 keep the rev pointing at what was actually reviewed.
 
-Finish with a summary: Doom `OLD → NEW`, Tecosaur `REV → HEAD`, applied (with
-commit hashes), declined, unreviewed adoptions left for next run, and manual
-follow-up (restart Emacs, `nix profile` changes).
+Finish with a summary: Doom `BASE → NEW` (and `OLD` if it differs), Tecosaur
+`REV → HEAD`, applied (with commit hashes), declined, unreviewed adoptions
+left for next run, and manual follow-up (restart Emacs, `nix profile`
+changes).

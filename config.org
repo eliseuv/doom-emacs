@@ -1034,7 +1034,7 @@ Use =elfeed= to read RSS feeds.
       :n "-" #'elfeed-search-untag-all
       :n "S" #'elfeed-search-set-filter
       :n "b" #'elfeed-search-browse-url
-      :n "y" #'elfeed-search-yank)
+      :n "y" #'elfeed-search-copy-link)
 (map! :map elfeed-show-mode-map
       :after elfeed-show
       [remap kill-this-buffer] "q"
@@ -1049,7 +1049,7 @@ Use =elfeed= to read RSS feeds.
       :nm "+" #'elfeed-show-tag
       :nm "-" #'elfeed-show-untag
       :nm "s" #'elfeed-show-new-live-search
-      :nm "y" #'elfeed-show-yank)
+      :nm "y" #'elfeed-show-copy-link)
 #+end_src
 
 *** Usability enhancements

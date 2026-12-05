@@ -1251,8 +1251,7 @@ Use =elfeed= to read RSS feeds.
       org-catch-invisible-edits 'smart                       ; Try not to accidently do weird stuff in invisible regions.
       org-export-with-sub-superscripts '{}                   ; Don't treat lone _ / ^ as sub/superscripts, require _{} / ^{}.
       org-export-allow-bind-keywords t                       ; Bind keywords can be handy
-      org-image-actual-width '(0.9)                          ; Make the in-buffer display closer to the exported result..
-      org-hide-emphasis-markers t)
+      org-image-actual-width '(0.9))                         ; Make the in-buffer display closer to the exported result..
 #+end_src
 
 *** Org Modern
@@ -1267,9 +1266,7 @@ and Minad's lovely =org-modern= goes a long way in this regard.
 ...with a touch of configuration...
 
 #+begin_src emacs-lisp
-(use-package! org-modern
-  :hook (org-mode . org-modern-mode)
-  :config
+(after! org-modern
   (setq org-modern-star 'replace
         org-modern-replace-stars '("◉" "○" "✸" "✿" "✤" "✜" "◆" "▶")
         org-modern-table-vertical 1
@@ -1361,9 +1358,7 @@ fiddly. =org-appear= shows the markers only while point is inside.
 #+end_src
 
 #+begin_src emacs-lisp
-(use-package! org-appear
-  :hook (org-mode . org-appear-mode)
-  :config
+(after! org-appear
   (setq org-appear-autoemphasis t
         org-appear-autosubmarkers t
         org-appear-autolinks nil)

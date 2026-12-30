@@ -1705,12 +1705,11 @@ buffers:
    '("^julia>" 0 '(font-lock-string-face bold) prepend)))
 #+end_src
 
-=rainbow-delimiters= is nice to have here, and =lsp-mode= is known to choke on
+=lsp-mode= is known to choke on
 folding responses from the Julia language server ([[https://github.com/non-Jedi/lsp-julia/issues/35][lsp-julia#35]]); cap the
 folding range as a workaround.
 
 #+begin_src emacs-lisp
-(add-hook 'julia-mode-hook #'rainbow-delimiters-mode-enable)
 (add-hook! 'julia-mode-hook
   (setq-local lsp-enable-folding t
               lsp-folding-range-limit 100))

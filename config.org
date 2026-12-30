@@ -428,7 +428,7 @@ emacs-lisp        ; drown in parentheses
 ;;janet             ; Fun fact: Janet is me!
 ;;(java +lsp)       ; the poster child for carpal tunnel syndrome
 (javascript +lsp +tree-sitter)        ; all(hope(abandon(ye(who(enter(here))))))
-(julia +lsp +tree-sitter +snail)             ; a better, faster MATLAB
+(julia +tree-sitter +snail)                  ; a better, faster MATLAB
 ;;kotlin            ; a better, slicker Java(Script)
 (latex +cdlatex +fold +lsp)                      ; writing papers in Emacs has never been so fun
 (lean +lsp)       ; for folks with too much to prove
@@ -1677,22 +1677,21 @@ Use =Justfile= mode.
 
 ** Julia
 
-If using =lsp-julia=:
+The language server is JETLS: LanguageServer.jl needs SymbolServer, which does
+not precompile on Julia 1.13. The module's =+lsp= flag only wires up
+LanguageServer.jl, so it stays off and the client is registered here. The
+dotfiles' =julia-env-update= installs =jetls= in =~/.julia/bin=.
 
 #+begin_src emacs-lisp
-;; Do not use built-in package
-(setq lsp-julia-package-dir nil)
-;; Select Julia environment
-(setq lsp-julia-default-environment "~/.julia/environments/emacs-lsp")
-#+end_src
-
-If using =eglot=:
-
-#+begin_src emacs-lisp :tangle no
-(setq eglot-connect-timeout 600)
-(setq eglot-jl-language-server-project "~/.julia/environments/emacs-lsp")
-(after! eglot-jl
-  (setq eglot-jl-language-server-project eglot-jl-base))
+(after! lsp-mode
+  (lsp-register-client
+   (make-lsp-client
+    :new-connection (lsp-stdio-connection
+                     (lambda () (list (expand-file-name "~/.julia/bin/jetls") "serve")))
+    :major-modes '(julia-mode julia-ts-mode)
+    :server-id 'jetls)))
+(add-hook 'julia-mode-local-vars-hook #'lsp! 'append)
+(add-hook 'julia-ts-mode-local-vars-hook #'lsp! 'append)
 #+end_src
 
 Highlight the =julia>= REPL prompt when writing REPL examples in =julia-mode=
